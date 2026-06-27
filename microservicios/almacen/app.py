@@ -56,11 +56,16 @@ def entity_to_dto(producto: Productos) -> InfoProductoDTO:
     )
 
 class APPSettings(BaseSettings):
-    database_url: str = "sqlite:///productos.db" # local
+    DATABASE_URL: str = "sqlite:///productos.db" # local
     root_path: str = ""
 
+    class Config:
+        env_file = "almacen.env"
+
+settings = APPSettings()
+
 # echo true muestra en consola las consultas que se ejecutan
-db_engine = create_engine(APPSettings().database_url, echo=True)
+db_engine = create_engine(settings.DATABASE_URL, echo=True)
 
 def crea_db_tables():
     BaseEntity.metadata.create_all(db_engine)
