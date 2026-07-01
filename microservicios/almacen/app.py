@@ -1,12 +1,14 @@
 
 from contextlib import asynccontextmanager
+from decimal import Decimal
 
 from fastapi import Depends, FastAPI, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 from pydantic_settings import BaseSettings
-from sqlalchemy import String, create_engine, select
+from sqlalchemy import String, create_engine, select, Numeric
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 import uvicorn
+from typing import Optional
 
 class BaseEntity(DeclarativeBase):
     pass
@@ -14,12 +16,12 @@ class BaseEntity(DeclarativeBase):
 class Productos(BaseEntity):
     __tablename__ = "productos"
 
-    id: Mapped[int] = mapped_column(primary_key=True)
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     nombre: Mapped[str] = mapped_column(String(100))
     descripcion: Mapped[str] = mapped_column(String(255))
-    precio: Mapped[float] = mapped_column()
+    precio: Mapped[Decimal] = mapped_column(Numeric(precision=10, scale=2))
     stock: Mapped[int] = mapped_column()
-    categoria: Mapped[str] = mapped_column(String(50))
+    categoria: Mapped[str | None] = mapped_column(String(50), nullable=True)
 
     def __repr__(self) -> str:
         return (f"Productos(id={self.id!r}, nombre={self.nombre!r}, descripcion={self.descripcion!r}, "
@@ -30,17 +32,17 @@ class Productos(BaseEntity):
 class InfoProductoRequest(BaseModel):
     nombre: str
     descripcion: str
-    precio: float
-    stock: int
-    categoria: str
+    precio: Decimal = Field(..., gt=0, decimal_places=2)
+    stock: int = Field(..., ge=0)
+    categoria: Optional[str] = None
 
 class InfoProductoDTO(BaseModel):
     id: int
     nombre: str
     descripcion: str
-    precio: float
+    precio: Decimal
     stock: int
-    categoria: str
+    categoria: str | None = None
 
 class ListaProductosResponse(BaseModel):
     productos: list[InfoProductoDTO]
@@ -136,5 +138,5 @@ def actualiza_producto(producto_id: int, info_producto: InfoProductoRequest, ses
 
 if __name__ == "__main__":
     # import entities to init
-    uvicorn.run("app:app", port=80, reload=True) # reload true para que se reinicie el servidor al hacer cambios en el código, modo DEV
+    uvicorn.run("app:app", port=1234, reload=True) # reload true para que se reinicie el servidor al hacer cambios en el código, modo DEV
      
